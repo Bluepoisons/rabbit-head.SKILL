@@ -1,128 +1,139 @@
 {
-  "title": "Combat balance example",
-  "subtitle": "Inputs, calculated outcomes, rules, and decision status",
+  "title": "基础战斗计算",
+  "subtitle": "输入、公式、单位与计算口径",
   "author": "Codex",
   "sheets": [
     {
-      "name": "数值计算",
-      "description": "Yellow cells are editable inputs; blue cells are formulas.",
+      "name": "输入",
+      "description": "只修改黄色输入单元格；时间单位统一为秒。",
       "columns": [
         {
           "key": "name",
-          "header": "参数",
+          "header": "输入项",
           "width": 24,
           "kind": "text",
           "required": true
         },
         {
-          "key": "base",
-          "header": "基础值",
+          "key": "value",
+          "header": "数值",
           "width": 14,
           "kind": "input",
           "number_format": "0.00"
         },
         {
-          "key": "multiplier",
-          "header": "倍率",
-          "width": 14,
-          "kind": "input",
-          "number_format": "0.00x"
+          "key": "unit",
+          "header": "单位",
+          "width": 16,
+          "kind": "text"
+        },
+        {
+          "key": "convention",
+          "header": "口径",
+          "width": 48,
+          "kind": "text"
+        }
+      ],
+      "rows": [
+        {
+          "name": "单次伤害",
+          "value": 100,
+          "unit": "伤害/次",
+          "convention": "固定伤害；示例不计算护甲、暴击与浮动。"
+        },
+        {
+          "name": "攻击间隔",
+          "value": 1.5,
+          "unit": "秒/次",
+          "convention": "两次攻击命中之间的时间。"
+        },
+        {
+          "name": "目标生命",
+          "value": 950,
+          "unit": "生命",
+          "convention": "目标不治疗、不减伤。"
+        },
+        {
+          "name": "首击延迟",
+          "value": 0,
+          "unit": "秒",
+          "convention": "0 表示首击在 t=0 发生。"
+        },
+        {
+          "name": "统计时间窗",
+          "value": 30,
+          "unit": "秒",
+          "convention": "恰好发生在终点的攻击计入。"
+        }
+      ]
+    },
+    {
+      "name": "计算",
+      "description": "蓝色单元格为 Excel 公式；结果由输入页驱动。",
+      "columns": [
+        {
+          "key": "metric",
+          "header": "结果项",
+          "width": 24,
+          "kind": "text",
+          "required": true
         },
         {
           "key": "result",
           "header": "计算结果",
-          "width": 14,
+          "width": 18,
           "kind": "formula",
           "number_format": "0.00"
         },
         {
           "key": "unit",
           "header": "单位",
-          "width": 14,
+          "width": 16,
           "kind": "text"
         },
         {
-          "key": "status",
-          "header": "状态",
-          "width": 12,
-          "kind": "status"
+          "key": "convention",
+          "header": "公式口径",
+          "width": 54,
+          "kind": "text"
         }
       ],
       "rows": [
         {
-          "name": "强化攻击力",
-          "base": 50,
-          "multiplier": 1.25,
-          "result": "=B5*C5",
-          "unit": "伤害/次",
-          "status": "建议"
+          "metric": "攻击频率",
+          "result": "=1/'输入'!B6",
+          "unit": "次/秒",
+          "convention": "1 / 攻击间隔"
         },
         {
-          "name": "强化移动速度",
-          "base": 0.2,
-          "multiplier": 1.15,
-          "result": "=B6*C6",
-          "unit": "世界单位/秒",
-          "status": "待确认"
-        }
-      ],
-      "validations": [
-        {
-          "column": "status",
-          "values": [
-            "已确认",
-            "建议",
-            "待确认"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "规则",
-      "description": "Rules use stable IDs and separate confirmed behavior from recommendations.",
-      "columns": [
-        {
-          "key": "id",
-          "header": "规则 ID",
-          "width": 12,
-          "kind": "id",
-          "required": true
+          "metric": "持续 DPS",
+          "result": "='输入'!B5/'输入'!B6",
+          "unit": "伤害/秒",
+          "convention": "单次伤害 / 攻击间隔；不反映离散时间窗边界。"
         },
         {
-          "key": "trigger",
-          "header": "触发条件",
-          "width": 26,
-          "kind": "text"
+          "metric": "击杀所需次数",
+          "result": "=CEILING('输入'!B7/'输入'!B5,1)",
+          "unit": "次",
+          "convention": "目标生命 / 单次伤害，向上取整。"
         },
         {
-          "key": "effect",
-          "header": "规则效果",
-          "width": 48,
-          "kind": "text"
+          "metric": "TTK",
+          "result": "='输入'!B8+(B7-1)*'输入'!B6",
+          "unit": "秒",
+          "convention": "首击延迟 + (击杀次数 - 1) × 攻击间隔。"
         },
         {
-          "key": "status",
-          "header": "状态",
-          "width": 12,
-          "kind": "status"
-        }
-      ],
-      "rows": [
+          "metric": "时间窗攻击次数",
+          "result": "=IF('输入'!B9<'输入'!B8,0,1+FLOOR(('输入'!B9-'输入'!B8)/'输入'!B6,1))",
+          "unit": "次",
+          "convention": "统计首击延迟至时间窗终点之间可发生的离散攻击。"
+        },
         {
-          "id": "R-01",
-          "trigger": "单位首次获得强化",
-          "effect": "应用对应倍率；同类强化不叠加。",
-          "status": "已确认"
-        }
-      ],
-      "validations": [
-        {
-          "column": "status",
-          "values": [
-            "已确认",
-            "建议",
-            "待确认"
-          ]
+          "metric": "时间窗总伤",
+          "result": "=B9*'输入'!B5",
+          "unit": "伤害",
+          "convention": "时间窗攻击次数 × 单次伤害。"
         }
       ]
     }

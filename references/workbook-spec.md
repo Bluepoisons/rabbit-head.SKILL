@@ -1,6 +1,6 @@
 # Workbook Specification
 
-Use this format with `scripts/build_workbook.py`. JSON keeps workbook content reviewable and avoids rewriting styling code.
+Use this format with `scripts/build_workbook.py`. JSON keeps inputs and formulas reviewable and avoids rewriting workbook-generation code.
 
 For a runnable specimen, use `references/example-spec.json` from the skill directory.
 
@@ -50,26 +50,23 @@ For a runnable specimen, use `references/example-spec.json` from the skill direc
 
 ```json
 {
-  "title": "Combat balance",
-  "subtitle": "Confirmed inputs and calculated outcomes",
+  "title": "Combat calculation",
+  "subtitle": "Inputs, formulas, units, and conventions",
   "author": "Codex",
   "sheets": [
     {
-      "name": "数值计算",
+      "name": "计算",
       "description": "Yellow cells are editable inputs; blue cells are formulas.",
       "columns": [
-        {"key": "name", "header": "参数", "width": 24, "kind": "text", "required": true},
-        {"key": "base", "header": "基础值", "width": 14, "kind": "input", "number_format": "0.00"},
-        {"key": "multiplier", "header": "倍率", "width": 14, "kind": "input", "number_format": "0.00x"},
-        {"key": "result", "header": "结果", "width": 14, "kind": "formula", "number_format": "0.00"},
-        {"key": "unit", "header": "单位", "width": 12, "kind": "text"},
-        {"key": "status", "header": "状态", "width": 12, "kind": "status"}
+        {"key": "name", "header": "结果项", "width": 24, "kind": "text", "required": true},
+        {"key": "damage", "header": "单次伤害", "width": 14, "kind": "input", "number_format": "0.00"},
+        {"key": "interval", "header": "攻击间隔（秒）", "width": 16, "kind": "input", "number_format": "0.00"},
+        {"key": "result", "header": "DPS", "width": 14, "kind": "formula", "number_format": "0.00"},
+        {"key": "unit", "header": "单位", "width": 14, "kind": "text"},
+        {"key": "convention", "header": "口径", "width": 36, "kind": "text"}
       ],
       "rows": [
-        {"name": "强化攻击力", "base": 50, "multiplier": 1.25, "result": "=B5*C5", "unit": "伤害/次", "status": "建议"}
-      ],
-      "validations": [
-        {"column": "status", "values": ["已确认", "建议", "待确认"]}
+        {"name": "持续 DPS", "damage": 100, "interval": 1.5, "result": "=B5/C5", "unit": "伤害/秒", "convention": "单次伤害 / 攻击间隔"}
       ]
     }
   ]
