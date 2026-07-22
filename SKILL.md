@@ -1,92 +1,107 @@
 ---
 name: build-calculated-excel
-description: Create, edit, or audit professional Excel .xlsx workbooks that encode requirements, rules, numerical calculations, assumptions, balancing parameters, scenarios, acceptance cases, and open questions. Use when Codex is asked to make, pull together, organize, or update an Excel spreadsheet; convert product, game, engineering, or business requirements into a workbook; add formulas, units, data validation, conditional formatting, or scenario comparisons; or verify an existing workbook's calculations and structure.
+description: Create, edit, or audit Excel .xlsx workbooks for game numerical calculations. Use when Codex needs to calculate DPS, TTK, total damage, attack speed, critical-hit expectation, buff stacking, uptime, movement speed, resource efficiency, thresholds, or scenario comparisons with explicit inputs, units, formulas, and independently checked results.
 ---
 
 # Build Calculated Excel
 
-Produce an auditable workbook, not a formatted text dump. Preserve the distinction between source facts, calculated results, recommendations, and unresolved decisions.
+Calculate first. Keep the workbook plain, auditable, and easy to change.
+
+## Scope
+
+Use this skill for numerical questions that benefit from Excel formulas. Do not turn a simple answer into a dashboard. Do not add charts, decorative covers, rule catalogs, acceptance matrices, or extra sheets unless the user asks for them or they are required to understand the calculation.
+
+The default workbook contains only:
+
+- `输入`: source values, units, and confirmed assumptions;
+- `计算`: formulas and results;
+- `场景`: only when comparing builds, time windows, targets, or boundary cases;
+- `待确认`: only when an unresolved definition can materially change the result.
 
 ## Workflow
 
-1. Load the bundled workspace dependencies before spreadsheet work. Prefer the bundled Python runtime with `openpyxl`; do not install packages globally.
-2. Inspect all source material that defines the workbook. Extract confirmed rules, numeric inputs, units, constraints, exceptions, and unresolved questions.
-3. Design the calculation model before styling the workbook.
-4. Create only the sheets required by the task. A design workbook commonly uses:
-   - `策划总览` or `Overview`: scope, conclusions, status, source.
-   - `数值计算` or `Parameters`: inputs, formulas, outputs, units, boundaries.
-   - `规则`: triggers, preconditions, effects, exceptions, priorities.
-   - `交互与验收`: Given/When/Then scenarios and expected numeric outcomes.
-   - `待确认项`: decisions that must not be silently guessed.
-5. Generate the workbook with `scripts/build_workbook.py` when its schema fits. Use direct `openpyxl` only for genuinely custom layouts.
-6. Reopen and validate the saved workbook. Report the output path and any calculations or decisions still pending.
+1. Load the bundled workspace dependencies. Prefer the bundled Python runtime and `openpyxl`; do not install packages globally.
+2. Extract the inputs, units, game rules, target attributes, time window, and requested outputs.
+3. Resolve calculation conventions before calculating: first-hit timing, attack-speed definition, defense formula, modifier order, caps, rounding, and random-effect treatment.
+4. Build the smallest model that answers the question. Keep source inputs separate from formulas.
+5. Calculate the baseline first, then apply one modifier at a time in the declared order.
+6. Add only useful comparisons: baseline, requested variants, a boundary case, and the combined worst or best case when modifiers can coexist.
+7. Write formulas into formula cells. Do not paste calculated constants where a cell reference can be used.
+8. Independently recompute key outputs outside Excel and compare them with the intended workbook formulas.
+9. Reopen the workbook, validate its structure and formulas, then report the file path and unresolved conventions.
 
-## Numerical Model
+## Required Conventions
 
-For every calculated quantity, record:
+Every model must state:
 
-- input values and their sources;
-- units and time basis;
-- formula or derivation;
-- rounding rule and display precision;
-- lower/upper bounds and invalid-input behavior;
-- stacking order, caps, and reset conditions when modifiers combine;
-- at least one representative scenario and one boundary scenario.
+- value and unit for each input;
+- whether a percentage is additive, multiplicative, or replacing;
+- whether attack speed changes frequency or interval;
+- when the first hit occurs;
+- whether a duration includes the endpoint;
+- rounding location and method;
+- cap, floor, minimum damage, and invalid-input behavior;
+- whether random effects use expectation, a probability distribution, or a concrete proc sequence.
 
-Put formulas in formula cells and reference input cells instead of repeating magic numbers. Use formulas such as `=B5*C5`, not a pasted result. Guard division and optional inputs with `IF`, `IFERROR`, or explicit validation when appropriate. Avoid volatile functions unless the workbook specifically needs them.
+Never invent a defense or damage formula. If the game-specific formula is missing, expose it as a named input or put it in `待确认`.
 
-Calculate important results independently once outside Excel, then compare them with the intended spreadsheet formula. A formula that merely opens without an error is not proof that the model is correct.
+## Core Formula Patterns
 
-When recommending values:
+Use these only after confirming that their assumptions match the game.
 
-- label them `建议`, never `已确认`;
-- show the baseline and the gameplay/business threshold that motivates the value;
-- include the combined worst case when several modifiers can coexist;
-- prefer a small sensitivity table over false precision.
+| Quantity | Formula | Important convention |
+| --- | --- | --- |
+| Attack frequency | `1 / attack_interval` | Interval is seconds per hit. |
+| Sustained DPS | `damage_per_hit / attack_interval` | Ignores startup, downtime, and discrete window edges. |
+| Expected crit multiplier | `1 + crit_chance * (crit_multiplier - 1)` | An expectation, not a guarantee in a short fight. |
+| Expected hit damage | `normal_hit_damage * expected_crit_multiplier` | Apply defense at the game-defined stage. |
+| Hits to kill | `CEILING(target_hp / damage_per_hit, 1)` | Valid only for fixed nonzero hit damage and no healing. |
+| TTK, immediate first hit | `MAX(hits_to_kill - 1, 0) * attack_interval` | First hit occurs at `t = 0`. |
+| TTK, delayed first hit | `hits_to_kill * attack_interval` | First hit occurs after one interval. |
+| Hits in a window | `IF(window < first_hit_delay, 0, 1 + FLOOR((window - first_hit_delay) / attack_interval, 1))` | State whether a hit exactly at the endpoint counts. |
+| Total window damage | `hits_in_window * damage_per_hit` | Prefer this over `DPS * time` for discrete attacks. |
+| Cycle uptime | `active_duration / cycle_duration` | Cap at 100%; define startup and downtime. |
+| Relative improvement | `new_result / baseline_result - 1` | Baseline must be nonzero. |
 
-## Rules And Decisions
+For attack speed, distinguish these common but non-equivalent rules:
 
-Give each rule a stable ID. Express it as trigger, preconditions, effect, exception, and cleanup/reset behavior. Separate these statuses:
+- frequency increase by `x`: `new_interval = base_interval / (1 + x)`;
+- interval reduction by `x`: `new_interval = base_interval * (1 - x)`;
+- flat interval change: `new_interval = base_interval - seconds`.
 
-- `已确认`: explicitly provided by an authoritative source or the user;
-- `建议`: reasoned recommendation that still needs approval;
-- `待确认`: missing decision that can materially change behavior or calculations.
+For modifiers, write the actual order. For example, do not replace `(base + flat) * (1 + additive_bonus) * multiplicative_bonus` with a single unexplained multiplier.
 
-Do not convert ambiguity into implementation truth. Put unresolved conflicts in `待确认项` and describe why the decision matters.
+## Workbook Rules
 
-Translate high-risk rules into acceptance cases. Include lifecycle cases such as creation, repeated application, expiry, destruction, pooling/reuse, level cleanup, and conflicting modifiers when relevant.
+- Use explicit units in headers or a unit column.
+- Use restrained formatting: readable widths, frozen headers, filters, and number formats.
+- Mark editable inputs consistently and distinguish them from formula cells.
+- Use formulas such as `=B5/C5`, not repeated magic numbers.
+- Guard zero denominators and optional values with validation or explicit `IF` logic.
+- Avoid volatile formulas unless the task needs them.
+- Keep full precision in calculations and round only at the game-defined step or for display.
+- Treat external strings beginning with `=`, `+`, `-`, or `@` as text. Only designated formula cells may evaluate formulas.
 
-## Workbook Quality
-
-- Use a restrained professional palette, readable column widths, wrapped text, frozen headers, and filters.
-- Use yellow for editable inputs or pending decisions, blue for formulas, and green for confirmed outcomes.
-- Include explicit units in headers or a dedicated unit column.
-- Use data validation for finite states or enums.
-- Keep raw inputs separate from calculated outputs.
-- Do not merge cells inside data regions; title rows may be merged.
-- Prevent formula injection: only designated formula columns may interpret strings beginning with `=`. Treat external text beginning with `=`, `+`, `-`, or `@` as text.
-- Avoid hidden sheets or hidden assumptions unless the user specifically asks for them.
+Use `已确认`, `建议`, and `待确认` only when assumptions need status tracking. A recommendation must show its baseline, target, and sensitivity; it is never an established fact.
 
 ## Generator
 
-Read [references/workbook-spec.md](references/workbook-spec.md) when using the bundled generator.
-
-Run:
+Read [references/workbook-spec.md](references/workbook-spec.md) when the bundled JSON generator fits the calculation.
 
 ```bash
 python scripts/build_workbook.py spec.json output.xlsx --require-formulas
 ```
 
-Omit `--require-formulas` for a rules-only workbook. Add `--recalculate` when LibreOffice is available and cached formula results are needed immediately.
+Use direct `openpyxl` for layouts the generator cannot express. Add `--recalculate` only when LibreOffice is available and cached values are required.
 
 ## Validation
 
 Before delivery:
 
-1. Reopen the workbook with `openpyxl` using `data_only=False`.
-2. Verify expected sheet names, row counts, formulas, validations, freeze panes, and filters.
-3. Reject formulas containing `#REF!`, `#NAME?`, or broken sheet references.
+1. Reopen with `openpyxl` using `data_only=False`.
+2. Verify sheet names, formulas, units, number formats, validations, freeze panes, and filters.
+3. Reject broken references and formula error tokens.
 4. Confirm the `.xlsx` ZIP container is valid.
-5. If cached values matter, recalculate with LibreOffice and reopen using `data_only=True`.
-6. Spot-check key calculations against an independent calculation.
-7. State any unverified formulas or unavailable recalculation engine in the handoff.
+5. Compare key results with an independent calculation.
+6. If cached results matter, recalculate with LibreOffice and inspect with `data_only=True`.
+7. State any formula that could not be evaluated or any convention that remains unresolved.

@@ -43,11 +43,10 @@ class WorkbookGeneratorTests(unittest.TestCase):
             )
 
             workbook = load_workbook(output, data_only=False)
-            self.assertEqual(workbook.sheetnames, ["数值计算", "规则"])
-            self.assertEqual(workbook["数值计算"]["D5"].value, "=B5*C5")
-            self.assertEqual(workbook["数值计算"]["D6"].value, "=B6*C6")
-            self.assertEqual(workbook["数值计算"].freeze_panes, "A5")
-            self.assertEqual(len(workbook["数值计算"].data_validations.dataValidation), 1)
+            self.assertEqual(workbook.sheetnames, ["输入", "计算"])
+            self.assertEqual(workbook["计算"]["B5"].value, "=1/'输入'!B6")
+            self.assertEqual(workbook["计算"]["B8"].value, "='输入'!B8+(B7-1)*'输入'!B6")
+            self.assertEqual(workbook["计算"].freeze_panes, "A5")
 
     def test_external_text_is_not_interpreted_as_formula(self) -> None:
         source = json.loads((ROOT / "references" / "example-spec.json").read_text(encoding="utf-8"))
@@ -71,7 +70,7 @@ class WorkbookGeneratorTests(unittest.TestCase):
             )
 
             workbook = load_workbook(output, data_only=False)
-            self.assertEqual(workbook["数值计算"]["A5"].value, "'=1+1")
+            self.assertEqual(workbook["输入"]["A5"].value, "'=1+1")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
 interface:
-  display_name: "兔头 Excel Builder"
-  short_description: "Build game balance workbooks with formulas and rules"
-  default_prompt: "Use $build-calculated-excel to turn these requirements into a validated Excel workbook with formulas, rules, and acceptance cases."
+  display_name: "兔头数值计算"
+  short_description: "Calculate game values in auditable Excel formulas"
+  default_prompt: "Use $build-calculated-excel to calculate these game values in a plain Excel workbook with explicit inputs, units, formulas, conventions, and independently checked results."
