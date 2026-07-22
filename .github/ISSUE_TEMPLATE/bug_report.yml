@@ -1,0 +1,24 @@
+name: Bug report
+description: 报告工作簿生成、公式或格式问题
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述
+      description: 请说明实际行为和预期行为。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请提供最小规格 JSON、命令和错误输出。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: Python、openpyxl、操作系统和 Excel/LibreOffice 版本。

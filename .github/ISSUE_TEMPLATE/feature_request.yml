@@ -1,0 +1,19 @@
+name: Feature request
+description: 建议新的数值模型、规则表或工作簿能力
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 描述需要解决的游戏数值或 Excel 工作流问题。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 说明期望的输入、公式、输出和验收方式。
+    validations:
+      required: true

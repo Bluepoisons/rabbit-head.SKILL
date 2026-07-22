@@ -1,0 +1,130 @@
+{
+  "title": "Combat balance example",
+  "subtitle": "Inputs, calculated outcomes, rules, and decision status",
+  "author": "Codex",
+  "sheets": [
+    {
+      "name": "数值计算",
+      "description": "Yellow cells are editable inputs; blue cells are formulas.",
+      "columns": [
+        {
+          "key": "name",
+          "header": "参数",
+          "width": 24,
+          "kind": "text",
+          "required": true
+        },
+        {
+          "key": "base",
+          "header": "基础值",
+          "width": 14,
+          "kind": "input",
+          "number_format": "0.00"
+        },
+        {
+          "key": "multiplier",
+          "header": "倍率",
+          "width": 14,
+          "kind": "input",
+          "number_format": "0.00x"
+        },
+        {
+          "key": "result",
+          "header": "计算结果",
+          "width": 14,
+          "kind": "formula",
+          "number_format": "0.00"
+        },
+        {
+          "key": "unit",
+          "header": "单位",
+          "width": 14,
+          "kind": "text"
+        },
+        {
+          "key": "status",
+          "header": "状态",
+          "width": 12,
+          "kind": "status"
+        }
+      ],
+      "rows": [
+        {
+          "name": "强化攻击力",
+          "base": 50,
+          "multiplier": 1.25,
+          "result": "=B5*C5",
+          "unit": "伤害/次",
+          "status": "建议"
+        },
+        {
+          "name": "强化移动速度",
+          "base": 0.2,
+          "multiplier": 1.15,
+          "result": "=B6*C6",
+          "unit": "世界单位/秒",
+          "status": "待确认"
+        }
+      ],
+      "validations": [
+        {
+          "column": "status",
+          "values": [
+            "已确认",
+            "建议",
+            "待确认"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "规则",
+      "description": "Rules use stable IDs and separate confirmed behavior from recommendations.",
+      "columns": [
+        {
+          "key": "id",
+          "header": "规则 ID",
+          "width": 12,
+          "kind": "id",
+          "required": true
+        },
+        {
+          "key": "trigger",
+          "header": "触发条件",
+          "width": 26,
+          "kind": "text"
+        },
+        {
+          "key": "effect",
+          "header": "规则效果",
+          "width": 48,
+          "kind": "text"
+        },
+        {
+          "key": "status",
+          "header": "状态",
+          "width": 12,
+          "kind": "status"
+        }
+      ],
+      "rows": [
+        {
+          "id": "R-01",
+          "trigger": "单位首次获得强化",
+          "effect": "应用对应倍率；同类强化不叠加。",
+          "status": "已确认"
+        }
+      ],
+      "validations": [
+        {
+          "column": "status",
+          "values": [
+            "已确认",
+            "建议",
+            "待确认"
+          ]
+        }
+      ]
+    }
+  ]
+}
